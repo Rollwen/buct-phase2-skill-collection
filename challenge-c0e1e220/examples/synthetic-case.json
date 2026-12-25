@@ -1,0 +1,18 @@
+{
+  "case_id": "synthetic-example-only",
+  "output_contract": {
+    "fields": [
+      "case_id",
+      "status",
+      "summary",
+      "analysis_results",
+      "sources",
+      "uncertainty",
+      "logs",
+      "hashes",
+      "artifacts",
+      "change_records"
+    ]
+  },
+  "notice": "ENTIRELY SYNTHETIC interface example. Not an official case, benchmark answer, reference result or score."
+}

@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "case_id": "synthetic-example-only",
+  "source": {
+    "type": "csv",
+    "path": "synthetic-data.csv",
+    "encoding": "utf-8-sig",
+    "delimiter": ","
+  },
+  "data_dictionary": [
+    {
+      "name": "record_id",
+      "type": "text",
+      "role": "synthetic row identifier",
+      "unit": "1",
+      "description": "Arbitrary synthetic identifier; it carries no clinical or scientific meaning."
+    },
+    {
+      "name": "group",
+      "type": "categorical",
+      "role": "independent grouping variable",
+      "unit": "1",
+      "description": "Synthetic categories A and B."
+    },
+    {
+      "name": "outcome",
+      "type": "numeric",
+      "role": "outcome",
+      "unit": "synthetic_unit",
+      "description": "Invented numeric outcome; NA denotes missing and 90 demonstrates an outlier flag."
+    },
+    {
+      "name": "covariate",
+      "type": "numeric",
+      "role": "example covariate for a scatter plot only",
+      "unit": "synthetic_covariate_unit",
+      "description": "Invented numeric covariate, not a validated scientific measurement."
+    },
+    {
+      "name": "batch",
+      "type": "categorical",
+      "role": "synthetic descriptive stratum",
+      "unit": "1",
+      "description": "Invented batch labels b1, b2 and b3."
+    }
+  ],
+  "design": {
+    "research_question": "Demonstrate the interface by comparing the synthetic outcome between independent groups A and B.",
+    "observational_unit": "One invented synthetic record.",
+    "sampling": "Rows were hand-invented for interface testing; there is no target population and no scientific generalisation is permitted.",
+    "structure": "independent",
+    "grouping": "group, ordered as reference A then comparison B",
+    "causal_language_allowed": false,
+    "design_notes": "This example validates mechanics only and must never be cited as scientific evidence."
+  },
+  "cleaning": {
+    "missing_tokens": ["", "NA", "N/A", "NaN", "null", "None", "."],
+    "duplicates": {
+      "policy": "exact_drop_first",
+      "reason": "The final row is intentionally an exact duplicate of the preceding synthetic export row; this rule demonstrates transparent duplicate accounting."
+    },
+    "outliers": {
+      "method": "iqr",
+      "action": "flag",
+      "factor": 1.5,
+      "variables": ["outcome", "covariate"],
+      "reason": "Flag for inspection only; an extreme invented value is not automatically an error."
+    },
+    "exclusions": [],
+    "invalid_numeric": "error"
+  },
+  "descriptives": [
+    {
+      "variables": ["outcome", "covariate"],
+      "group_by": "group",
+      "confidence_level": 0.95
+    },
+    {
+      "variables": ["batch"],
+      "group_by": null,
+      "confidence_level": 0.95
+    }
+  ],
+  "analyses": [
+    {
+      "id": "primary_welch",
+      "type": "independent_t",
+      "outcome": "outcome",
+      "group": "group",
+      "group_levels": ["A", "B"],
+      "equal_variances": false,
+      "rationale": "Welch's independent-samples comparison is fixed before computation to demonstrate unequal-variance handling; it is not chosen to obtain significance.",
+      "null_hypothesis": "The synthetic population mean difference B minus A is zero.",
+      "alternative_hypothesis": "The synthetic population mean difference B minus A is not zero.",
+      "alternative": "two_sided",
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "family": "demonstration_family",
+      "effect_ci": {"method": "analytic"}
+    },
+    {
+      "id": "prespecified_sensitivity",
+      "type": "mannwhitney",
+      "outcome": "outcome",
+      "group": "group",
+      "group_levels": ["A", "B"],
+      "rationale": "A rank-based sensitivity analysis is declared before computation because the example intentionally includes an extreme value; it does not replace the primary result based on its p-value.",
+      "null_hypothesis": "The two synthetic group distributions have no stochastic ordering difference.",
+      "alternative_hypothesis": "The two synthetic group distributions differ in stochastic ordering.",
+      "alternative": "two_sided",
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "family": "demonstration_family",
+      "effect_ci": {"method": "bootstrap", "bootstrap_samples": 500}
+    }
+  ],
+  "figures": [
+    {
+      "id": "synthetic_outcome_boxplot",
+      "type": "boxplot",
+      "variable": "outcome",
+      "group": "group",
+      "title": "SYNTHETIC example only: outcome by group"
+    },
+    {
+      "id": "synthetic_scatter",
+      "type": "scatter",
+      "x": "covariate",
+      "y": "outcome",
+      "title": "SYNTHETIC example only: two invented measurements"
+    },
+    {
+      "id": "synthetic_outcome_qq",
+      "type": "qq",
+      "variable": "outcome",
+      "group": "group",
+      "title": "SYNTHETIC example only: QQ diagnostics"
+    }
+  ],
+  "multiplicity": {
+    "families": {"demonstration_family": "holm"},
+    "rationale": "Holm adjustment demonstrates explicit family-level accounting across the primary and sensitivity p-values; it is not a claim that these synthetic hypotheses form a scientific family."
+  },
+  "output_contract_mapping": {},
+  "settings": {
+    "seed": 20261222,
+    "bootstrap_samples": 500,
+    "copy_source": true
+  }
+}

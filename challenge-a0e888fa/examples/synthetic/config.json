@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "expected_case_id": "SYNTHETIC-AGGREGATE-001",
+  "tables": [
+    {
+      "id": "aggregate",
+      "path": "aggregate.csv",
+      "format": "csv",
+      "encoding": "utf-8",
+      "delimiter": ";",
+      "metric_field": "Metric",
+      "key": ["Study", "Metric"],
+      "duplicates": {
+        "action": "keep_first",
+        "conflict_action": "fail",
+        "missing_key_action": "fail",
+        "normalize": {
+          "Study": ["trim", "casefold"],
+          "Metric": ["trim", "casefold"]
+        }
+      },
+      "unmapped_columns": "fail",
+      "fields": {
+        "Study": {"source": "Study", "type": "text", "trim": true},
+        "Metric": {
+          "source": "Metric",
+          "type": "text",
+          "trim": true,
+          "text_repairs": [
+            {"from": "Sodi um", "to": "Sodium", "mode": "exact"}
+          ]
+        },
+        "Unit": {
+          "source": "Unit",
+          "type": "text",
+          "text_repairs": [
+            {"from": "mgâ„dL", "to": "mg/dL", "mode": "exact"}
+          ]
+        },
+        "Value": {
+          "source": "Value",
+          "type": "decimal",
+          "unknown_metric_action": "fail",
+          "by_metric": {
+            "Glucose": {
+              "missing_tokens": {"-999": "not_reported_sentinel"},
+              "invalid_action": "null",
+              "units": {
+                "source_field": "Unit",
+                "canonical": "mmol/L",
+                "conversions": {
+                  "mg/dL": {"factor": "0.05551", "offset": "0"}
+                }
+              },
+              "qc": {"minimum": "0", "maximum": "13.8775"}
+            },
+            "Sodium": {
+              "missing_tokens": {"NA": "not_reported"},
+              "invalid_action": "null",
+              "units": {
+                "source_field": "Unit",
+                "canonical": "mmol/L",
+                "conversions": {
+                  "mmol/L": {"factor": "1", "offset": "0"}
+                }
+              },
+              "qc": {"minimum": "120", "maximum": "160"}
+            }
+          }
+        },
+        "Note": {"source": "Note", "type": "text"}
+      }
+    }
+  ],
+  "output": {"sqlite": false}
+}

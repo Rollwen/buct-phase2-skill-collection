@@ -1,0 +1,6 @@
+field,meaning,type,authorized_rule
+Study,Synthetic record identifier,text,Trim surrounding whitespace; casefold only for duplicate comparison
+Metric,Synthetic aggregate metric name,text,Repair only the explicit token Sodi um to Sodium
+Unit,Synthetic source unit,text,Repair only the explicit token mgâ„dL to mg/dL
+Value,Synthetic published aggregate value,decimal,Use per-metric unit and QC rules; never impute
+Note,Synthetic row annotation,text,Preserve

@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "instructions": [
+    "Repair only the literal storage tokens listed in config.json.",
+    "Use Study and Metric as the record key after the configured comparison normalization.",
+    "For exact duplicate keys with no non-key conflict, retain the first source row and quarantine the other.",
+    "Fail rather than choose if duplicate rows conflict.",
+    "Apply only per-metric conversions and inclusive physical QC bounds in config.json.",
+    "Map only configured missing tokens to blank plus a reason; do not impute.",
+    "For configured invalid numeric values, blank the value and retain its raw value and reason in the audit.",
+    "Do not infer population statistics."
+  ]
+}

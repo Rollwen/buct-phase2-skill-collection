@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "case_id": "synthetic-example-only",
+  "source": {
+    "type": "csv",
+    "path": "synthetic-data.csv",
+    "encoding": "utf-8-sig",
+    "delimiter": ","
+  },
+  "data_dictionary": [
+    {"name": "record_id", "type": "text", "role": "synthetic row identifier", "unit": "1", "description": "Arbitrary invented identifier; no scientific meaning."},
+    {"name": "group", "type": "categorical", "role": "independent grouping variable", "unit": "1", "description": "Synthetic categories A and B."},
+    {"name": "outcome", "type": "numeric", "role": "outcome", "unit": "synthetic_unit", "description": "Invented outcome; NA/dot missing tokens and 90 exercise quality handling."},
+    {"name": "covariate", "type": "numeric", "role": "covariate", "unit": "synthetic_covariate_unit", "description": "Invented covariate for association and scatter interface testing."},
+    {"name": "batch", "type": "categorical", "role": "synthetic stratum", "unit": "1", "description": "Invented labels b1, b2 and b3."}
+  ],
+  "design": {
+    "research_question": "Demonstrate a frozen comparison and association using entirely synthetic rows.",
+    "observational_unit": "One invented synthetic record.",
+    "sampling": "Hand-invented interface rows; there is no target population and no scientific generalisation.",
+    "structure": "independent",
+    "grouping": "group, ordered reference A then comparison B",
+    "causal_language_allowed": false
+  },
+  "cleaning": {
+    "missing_tokens": ["", "NA", "N/A", "NaN", "null", "None", "."],
+    "duplicates": {
+      "policy": "exact_drop_first",
+      "reason": "The final row intentionally repeats the complete r2 source row; this synthetic-only rule demonstrates transparent duplicate accounting."
+    },
+    "outliers": {
+      "method": "iqr",
+      "action": "flag",
+      "factor": 1.5,
+      "variables": ["outcome", "covariate"],
+      "reason": "Flag extreme invented values for inspection only; do not confuse extremes with errors."
+    },
+    "exclusions": [],
+    "invalid_numeric": "error"
+  },
+  "descriptives": [
+    {"variables": ["outcome", "covariate"], "group_by": "group", "confidence_level": 0.95},
+    {"variables": ["batch"], "group_by": null, "confidence_level": 0.95}
+  ],
+  "analyses": [
+    {
+      "id": "primary_welch",
+      "type": "independent_t",
+      "outcome": "outcome",
+      "group": "group",
+      "group_levels": ["A", "B"],
+      "equal_variances": false,
+      "rationale": "Welch comparison is fixed before computation to exercise unequal-variance handling, not selected from results.",
+      "null_hypothesis": "The synthetic population mean difference B minus A is zero.",
+      "alternative_hypothesis": "The synthetic population mean difference B minus A is not zero.",
+      "alternative": "two_sided",
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "family": "demonstration_family",
+      "effect_ci": {"method": "analytic"}
+    },
+    {
+      "id": "planned_association",
+      "type": "pearson",
+      "x": "covariate",
+      "y": "outcome",
+      "rationale": "A planned Pearson association exercises complete-pair accounting and the scatter/Fisher-z interface.",
+      "null_hypothesis": "The synthetic population Pearson correlation is zero.",
+      "alternative_hypothesis": "The synthetic population Pearson correlation is not zero.",
+      "alternative": "two_sided",
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "family": "demonstration_family",
+      "effect_ci": {"method": "analytic"}
+    }
+  ],
+  "figures": [
+    {"id": "synthetic_outcome_boxplot", "type": "boxplot", "variable": "outcome", "group": "group", "title": "Outcome by group"},
+    {"id": "synthetic_scatter", "type": "scatter", "x": "covariate", "y": "outcome", "group": "group", "title": "Two invented measurements"},
+    {"id": "synthetic_outcome_histogram", "type": "histogram", "variable": "outcome", "group": "group", "bins": 5, "title": "Outcome distribution"},
+    {"id": "synthetic_outcome_qq", "type": "qq", "variable": "outcome", "title": "QQ diagnostic"},
+    {"id": "synthetic_batch_counts", "type": "categorical_bar", "variable": "batch", "title": "Batch counts"},
+    {"id": "synthetic_correlation_heatmap", "type": "correlation_heatmap", "variables": ["outcome", "covariate"], "title": "Pairwise complete correlation"}
+  ],
+  "multiplicity": {
+    "families": {"demonstration_family": "holm"},
+    "rationale": "Holm adjustment demonstrates explicit family accounting for two interface tests; this is not a scientific family recommendation."
+  },
+  "output_contract_mapping": {},
+  "settings": {"copy_source": false}
+}

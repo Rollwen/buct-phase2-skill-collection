@@ -1,0 +1,13 @@
+{
+  "case_id": "synthetic-public-interface-v1",
+  "output_contract": {
+    "fields": [
+      "status",
+      "summary",
+      "analysis_result",
+      "sources",
+      "uncertainty",
+      "change_records"
+    ]
+  }
+}

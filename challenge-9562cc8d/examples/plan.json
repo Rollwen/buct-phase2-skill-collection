@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "source": {
+    "kind": "csv",
+    "path": "${plan_dir}/synthetic.csv",
+    "csv": {"encoding": "utf-8-sig", "delimiter": ","}
+  },
+  "fields": {
+    "sample_id": {"role": "identifier", "label": "Synthetic sample", "unit": "unitless"},
+    "treatment": {"role": "categorical", "label": "Treatment", "unit": "unitless", "category_order": ["control", "low", "high"]},
+    "time_day": {"role": "continuous", "label": "Time", "unit": "day"},
+    "dose_mg": {"role": "continuous", "label": "Dose", "unit": "mg"},
+    "response_kpa": {"role": "continuous", "label": "Observed response", "unit": "kPa"},
+    "predicted_kpa": {"role": "continuous", "label": "Predicted response", "unit": "kPa"},
+    "temperature_c": {"role": "continuous", "label": "Temperature", "unit": "degree Celsius"},
+    "replicate": {"role": "integer", "label": "Replicate index", "unit": "unitless"}
+  },
+  "cleaning": {
+    "missing_tokens": ["", "NA", "N/A", "null", "None", "NaN"],
+    "numeric_missing": "exclude_per_plot",
+    "categorical_missing": "explicit_missing_category",
+    "duplicates": {"action": "drop", "subset": []},
+    "outliers": "flag_iqr"
+  },
+  "export": {
+    "width_in": 7.1,
+    "height_in": 4.4,
+    "dpi": 300,
+    "font_size": 9,
+    "font": "DejaVu Sans",
+    "max_groups": 8
+  },
+  "figures": [
+    {"id": "syn_scatter", "type": "scatter", "title": "Synthetic dose-response by treatment", "x": "dose_mg", "y": "response_kpa", "group": "treatment"},
+    {"id": "syn_line", "type": "line", "title": "Synthetic response over time", "x": "time_day", "y": "response_kpa", "group": "treatment", "aggregate": "mean", "error": "se"},
+    {"id": "syn_bar", "type": "bar", "title": "Synthetic mean response by treatment", "x": "treatment", "y": "response_kpa", "aggregate": "mean", "error": "ci95_normal"},
+    {"id": "syn_box", "type": "box", "title": "Synthetic response distributions", "x": "treatment", "y": "response_kpa"},
+    {"id": "syn_violin", "type": "violin", "title": "Synthetic response density by treatment", "x": "treatment", "y": "response_kpa"},
+    {"id": "syn_hist", "type": "hist", "title": "Synthetic dose distribution", "x": "dose_mg", "group": "treatment", "bins": "fd"},
+    {"id": "syn_parity", "type": "parity", "title": "Synthetic observed versus predicted response", "x": "response_kpa", "y": "predicted_kpa", "group": "treatment"},
+    {"id": "syn_correlation", "type": "correlation", "title": "Synthetic numeric associations", "fields": ["dose_mg", "response_kpa", "predicted_kpa", "temperature_c"], "method": "pearson"}
+  ]
+}

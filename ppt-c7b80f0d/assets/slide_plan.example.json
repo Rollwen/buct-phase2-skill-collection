@@ -1,0 +1,85 @@
+{
+  "schema_version": "academic-slide-plan/v1",
+  "case_id": "synthetic-demo-001",
+  "mode": "create",
+  "template_path": "template.pptx",
+  "starting_deck_path": null,
+  "title": "SYNTHETIC INTERFACE EXAMPLE — NOT A FORMAL CASE",
+  "audience": "illustrative interdisciplinary audience",
+  "language": "en",
+  "duration_minutes": 2,
+  "slide_count": {"exact": 2},
+  "typography": {"title_pt": 28, "body_pt": 18, "caption_pt": 10, "font_name": null},
+  "slides": [
+    {
+      "id": "S01",
+      "layout": 0,
+      "title": "Synthetic interface example",
+      "claim": "This plan demonstrates structure only and contains no scientific result.",
+      "blocks": [
+        {"type": "text", "text": "ILLUSTRATIVE — replace with verified paper metadata", "evidence_ids": ["E01"]}
+      ],
+      "evidence": [
+        {
+          "id": "E01",
+          "source_path": "paper.pdf",
+          "pdf_page": 1,
+          "printed_page": null,
+          "section": "Synthetic example",
+          "object": "Title page placeholder",
+          "quote": "",
+          "supports": "Interface demonstration only",
+          "source_role": "context",
+          "evidence_type": "metadata",
+          "uncertainty": "Synthetic placeholder; not evidence of a scientific claim"
+        }
+      ],
+      "notes": {
+        "purpose": "Demonstrate the title-slide interface.",
+        "talk_track": "Replace this synthetic note with the actual presentation context.",
+        "transition": "Proceed to the first verified claim.",
+        "emphasis": [],
+        "qa": []
+      }
+    },
+    {
+      "id": "S02",
+      "layout": null,
+      "title": "One claim with traceable evidence",
+      "claim": "ILLUSTRATIVE — replace with a claim supported by the actual source.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            {"text": "ILLUSTRATIVE — preserve source conditions and units", "level": 0, "evidence_ids": ["E02"]},
+            {"text": "ILLUSTRATIVE — distinguish evidence from inference", "level": 0, "evidence_ids": ["E02"]}
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E02",
+          "source_path": "paper.pdf",
+          "pdf_page": 1,
+          "printed_page": null,
+          "section": "Synthetic example",
+          "object": "No real figure",
+          "quote": "",
+          "supports": "Demonstrates evidence fields only",
+          "source_role": "context",
+          "evidence_type": "quotation",
+          "uncertainty": "Synthetic placeholder; do not present as a result"
+        }
+      ],
+      "notes": {
+        "purpose": "Show the relationship among claim, visible content, evidence, and notes.",
+        "talk_track": "Use the actual evidence to explain interpretation rather than reading visible bullets.",
+        "transition": "End the synthetic two-slide example.",
+        "emphasis": ["Replace all illustrative text before any real run"],
+        "qa": []
+      }
+    }
+  ],
+  "uncertainty": ["All scientific-looking strings in this file are synthetic interface placeholders."],
+  "changes": [{"action": "created_example", "reason": "Illustrate the plan interface without supplying a formal answer"}]
+}

@@ -1,0 +1,8 @@
+Study;Metric;Unit;Value;Note
+S-001;Glucose;mg/dL;90;first synthetic row
+s-001 ;Glucose;mg/dL;90;first synthetic row
+S-002;Glucose;mgâ„dL;-999;synthetic sentinel
+S-003;Glucose;mg/dL;0;synthetic true zero
+S-004;Glucose;mg/dL;500;synthetic above QC limit
+S-005;Sodi um;mmol/L;140;synthetic valid value
+S-006;Sodium;mmol/L;NA;synthetic not reported

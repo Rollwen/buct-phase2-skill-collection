@@ -1,0 +1,27 @@
+{
+  "template_only": true,
+  "instructions": "Copy to /app/work and replace every null from the actual case workorder and dictionary. This file is documentation, not executable cleaner configuration.",
+  "case_id": null,
+  "source_materials": [
+    {"path": null, "sha256": null, "dictionary_location": null, "workorder_location": null}
+  ],
+  "fields": [
+    {
+      "source_column": null,
+      "canonical_field": null,
+      "meaning": null,
+      "storage_encoding_repairs": [],
+      "authorized_missing_tokens": {},
+      "canonical_unit": null,
+      "authorized_unit_conversions": {},
+      "canonical_qc_bounds": {},
+      "invalid_action_authorized_by_workorder": null
+    }
+  ],
+  "record_key": [],
+  "duplicate_key_normalization": {},
+  "duplicate_selection_rule": null,
+  "conflicting_duplicate_action": null,
+  "missing_key_action": null,
+  "forbidden": ["imputation", "population_inference", "unauthorized_outlier_deletion", "silent_encoding_repair"]
+}

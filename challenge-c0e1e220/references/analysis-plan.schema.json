@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/plan-first-statistics/analysis-plan.schema.json",
+  "title": "Plan-first reproducible statistical analysis",
+  "description": "Interface schema only. It contains no official-case data, results or expected answers. The executable validator in scripts/analyze.py is authoritative and deliberately fails closed on ambiguous plans.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "source",
+    "data_dictionary",
+    "design",
+    "cleaning",
+    "descriptives",
+    "analyses",
+    "figures",
+    "multiplicity",
+    "output_contract_mapping",
+    "settings"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "case_id": {"type": "string", "minLength": 1},
+    "source": {
+      "oneOf": [
+        {"$ref": "#/$defs/csvSource"},
+        {"$ref": "#/$defs/sqliteSource"}
+      ]
+    },
+    "data_dictionary": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/variable"}
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["research_question", "observational_unit", "sampling", "structure"],
+      "properties": {
+        "research_question": {"type": "string", "minLength": 1},
+        "observational_unit": {"type": "string", "minLength": 1},
+        "sampling": {"type": "string", "minLength": 1},
+        "structure": {"enum": ["independent", "paired", "one_sample", "cross_sectional", "other"]},
+        "grouping": {"type": "string"},
+        "causal_language_allowed": {"type": "boolean", "default": false},
+        "design_notes": {"type": "string"}
+      }
+    },
+    "cleaning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["missing_tokens", "duplicates", "outliers", "exclusions", "invalid_numeric"],
+      "properties": {
+        "missing_tokens": {
+          "type": "array",
+          "items": {"type": ["string", "number", "null"]},
+          "description": "Exact trimmed source tokens interpreted as missing. Missing is never zero."
+        },
+        "duplicates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["policy", "reason"],
+          "properties": {
+            "policy": {"enum": ["report_only", "exact_drop_first", "key_drop_first", "key_error"]},
+            "keys": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        },
+        "outliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "action", "variables", "reason"],
+          "properties": {
+            "method": {"enum": ["iqr", "robust_z", "none"]},
+            "action": {"enum": ["flag", "exclude"]},
+            "factor": {"type": "number", "exclusiveMinimum": 0},
+            "variables": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["column", "op", "reason"],
+            "properties": {
+              "column": {"type": "string"},
+              "op": {"enum": ["eq", "ne", "lt", "le", "gt", "ge", "in", "is_missing", "not_missing"]},
+              "value": {},
+              "reason": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "invalid_numeric": {"enum": ["error", "coerce_with_flag"]}
+      }
+    },
+    "descriptives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["variables"],
+        "properties": {
+          "variables": {"type": "array", "minItems": 1, "items": {"type": "string"}, "uniqueItems": true},
+          "group_by": {"type": ["string", "null"]},
+          "confidence_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": 0.95}
+        }
+      }
+    },
+    "analyses": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/analysis"}
+    },
+    "figures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "title"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "type": {"enum": ["histogram", "boxplot", "scatter", "categorical_bar", "qq"]},
+          "title": {"type": "string", "minLength": 1},
+          "variable": {"type": "string"},
+          "group": {"type": "string"},
+          "x": {"type": "string"},
+          "y": {"type": "string"},
+          "bins": {"type": "integer", "minimum": 3, "maximum": 200}
+        }
+      }
+    },
+    "multiplicity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["families", "rationale"],
+      "properties": {
+        "families": {
+          "type": "object",
+          "additionalProperties": {"enum": ["none", "holm", "bonferroni", "benjamini_hochberg"]},
+          "description": "Family IDs referenced by analyses. Correction is applied only within each prespecified family."
+        },
+        "rationale": {"type": "string", "minLength": 1}
+      }
+    },
+    "output_contract_mapping": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {"type": "string", "pattern": "^/"},
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pointer"],
+            "properties": {"pointer": {"type": "string", "pattern": "^/"}}
+          }
+        ]
+      },
+      "description": "Every original case output_contract field must map to an RFC 6901 JSON pointer in the canonical result. case_id is always copied from the case, never from the plan or a literal answer."
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "bootstrap_samples", "copy_source"],
+      "properties": {
+        "seed": {"type": "integer", "minimum": 0},
+        "bootstrap_samples": {"type": "integer", "minimum": 100, "maximum": 20000},
+        "copy_source": {"type": "boolean", "default": true}
+      }
+    }
+  },
+  "$defs": {
+    "csvSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "path"],
+      "properties": {
+        "type": {"const": "csv"},
+        "path": {"type": "string", "minLength": 1},
+        "encoding": {"type": "string", "default": "utf-8-sig"},
+        "delimiter": {"type": "string", "minLength": 1, "maxLength": 1, "default": ","}
+      }
+    },
+    "sqliteSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "path"],
+      "properties": {
+        "type": {"const": "sqlite"},
+        "path": {"type": "string", "minLength": 1},
+        "table": {"type": "string"},
+        "query": {"type": "string", "pattern": "^([sS][eE][lL][eE][cC][tT]|[wW][iI][tT][hH])\\b"},
+        "description": "Exactly one of table or query is required. Only one read-only SELECT/WITH statement is accepted."
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "role", "unit", "description"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "type": {"enum": ["numeric", "integer", "categorical", "boolean", "datetime", "text"]},
+        "role": {"type": "string", "minLength": 1},
+        "unit": {"type": "string", "minLength": 1},
+        "description": {"type": "string", "minLength": 1},
+        "missing_tokens": {"type": "array", "items": {"type": ["string", "number", "null"]}},
+        "allowed_values": {"type": "array", "items": {}},
+        "boolean_mapping": {"type": "object", "additionalProperties": {"type": "boolean"}}
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "type",
+        "rationale",
+        "null_hypothesis",
+        "alternative_hypothesis",
+        "alternative",
+        "alpha",
+        "confidence_level",
+        "effect_ci"
+      ],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "type": {
+          "enum": [
+            "one_sample_t",
+            "independent_t",
+            "paired_t",
+            "mannwhitney",
+            "wilcoxon",
+            "one_way_anova",
+            "kruskal",
+            "chi_square",
+            "fisher_exact",
+            "pearson",
+            "spearman"
+          ]
+        },
+        "rationale": {"type": "string", "minLength": 1},
+        "null_hypothesis": {"type": "string", "minLength": 1},
+        "alternative_hypothesis": {"type": "string", "minLength": 1},
+        "alternative": {"enum": ["two_sided", "less", "greater"]},
+        "alpha": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "confidence_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "family": {"type": ["string", "null"]},
+        "outcome": {"type": "string"},
+        "outcome_2": {"type": "string"},
+        "null_value": {"type": "number"},
+        "group": {"type": "string"},
+        "group_levels": {"type": "array", "items": {}},
+        "equal_variances": {"type": "boolean"},
+        "pair_id": {"type": "string"},
+        "condition": {"type": "string"},
+        "condition_levels": {"type": "array", "minItems": 2, "maxItems": 2},
+        "method": {"enum": ["classic", "welch"]},
+        "row": {"type": "string"},
+        "column": {"type": "string"},
+        "x": {"type": "string"},
+        "y": {"type": "string"},
+        "yates": {"type": "boolean", "default": false},
+        "zero_method": {"enum": ["wilcox", "pratt", "zsplit"], "default": "wilcox"},
+        "effect_ci": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method"],
+          "properties": {
+            "method": {"enum": ["analytic", "bootstrap", "log_wald", "none"]},
+            "bootstrap_samples": {"type": "integer", "minimum": 100, "maximum": 20000}
+          }
+        },
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "one_sample_t"}}},
+          "then": {"required": ["outcome", "null_value"]}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["independent_t", "mannwhitney"]}}},
+          "then": {"required": ["outcome", "group", "group_levels"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "independent_t"}}},
+          "then": {"required": ["equal_variances"]}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["paired_t", "wilcoxon"]}}},
+          "then": {"required": ["outcome"]}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["one_way_anova", "kruskal"]}}},
+          "then": {"required": ["outcome", "group"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "one_way_anova"}}},
+          "then": {"required": ["method"]}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["chi_square", "fisher_exact"]}}},
+          "then": {"required": ["row", "column"]}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["pearson", "spearman"]}}},
+          "then": {"required": ["x", "y"]}
+        }
+      ]
+    }
+  }
+}

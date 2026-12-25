@@ -1,0 +1,16 @@
+{
+  "case_id": "SYNTHETIC-AGGREGATE-001",
+  "synthetic": true,
+  "description": "Explicitly synthetic aggregate transcription example; not an official case or scientific result.",
+  "output_contract": {
+    "case_id": "string",
+    "status": "string",
+    "cleaned_csv": "path",
+    "quality_report": "path",
+    "sources": [],
+    "uncertainty": [],
+    "changes": {},
+    "statistics": {},
+    "required_case_note": "string"
+  }
+}

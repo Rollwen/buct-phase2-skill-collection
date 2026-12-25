@@ -1,0 +1,13 @@
+record_id,group,outcome,covariate,batch
+r1,A,10,1,b1
+r2,A,12,2,b1
+r3,A,11,NA,b2
+r4,A,13,3,b2
+r5,A,90,8,b3
+r6,B,15,2,b1
+r7,B,17,3,b1
+r8,B,16,4,b2
+r9,B,18,5,b2
+r10,B,19,6,b3
+r11,B,.,7,b3
+r2,A,12,2,b1

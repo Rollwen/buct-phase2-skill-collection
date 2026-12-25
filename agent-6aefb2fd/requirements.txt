@@ -1,0 +1,5 @@
+# Runtime declarations only; the Skill never installs packages.
+# Python >= 3.10. Import, cleaning and statistics use the standard library.
+numpy>=1.24
+matplotlib>=3.7
+# scipy, pandas and fitz are intentionally not required.
