@@ -33,6 +33,8 @@ For SQLite, use exactly one `table` or one SELECT/WITH `query`. The runner opens
 
 For UCI-style repeated measurements, use duplicate `report_only` unless task/key/export evidence justifies removal. Missing never becomes zero. Prefer outlier flagging unless an explicit scientific rule supports exclusion. Unit `unknown` must be disclosed, not silently guessed.
 
+A QQ figure must diagnose the population used by its intended test, not merely reuse every observed outcome value. For a QQ on a variable owned by one unique `independent_t`, the runner draws separate declared-group series; for one unique `paired_t`, it draws complete-pair `outcome_2 - outcome` (wide) or second-minus-first condition differences (long). Without a unique supported t-analysis link, a pooled raw-outcome QQ remains descriptive only. Check `diagnostic_analysis_id`, `diagnostic_target`, series n and the report's diagnostic-population note.
+
 ### 3. Validate without computing
 
 ```bash
@@ -89,7 +91,7 @@ Before responding, verify:
 - [ ] Raw/clean/included/excluded counts reconcile; every excluded row has visible flags/reasons.
 - [ ] Duplicate/outlier/missing behavior exactly matches the frozen plan; no zero-filling or silent projection occurred.
 - [ ] Variable-wise/complete-pair/group n, units, estimate direction, CI method, raw/adjusted p and limitations match JSON.
-- [ ] Figures agree with the included population and have labels, n, paths and hashes; failed figures are disclosed.
+- [ ] Figures agree with the included population and have labels, n, paths and hashes; failed figures are disclosed. Independent-t QQ series are group-wise and paired-t QQ uses the same complete-pair differences as the test, never pooled pre/post rows.
 - [ ] Report numeric pointers resolve to the same values in `result.json` and `statistics.json`.
 - [ ] Not-estimable/failed requested items make status `partial` when stages otherwise finish; a stage failure is `failed`.
 - [ ] Interpretation separates statistical significance, practical importance and causality. Non-significance is not equivalence.

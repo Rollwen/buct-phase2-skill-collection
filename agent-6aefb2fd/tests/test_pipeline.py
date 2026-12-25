@@ -24,6 +24,7 @@ EXAMPLES = SUBMISSION / "examples"
 PIPELINE = SUBMISSION / "scripts" / "pipeline.py"
 sys.path.insert(0, str(SUBMISSION / "scripts"))
 import analysis_stats  # noqa: E402
+import stages  # noqa: E402
 
 
 def digest(path: Path) -> str:
@@ -75,6 +76,13 @@ class PipelineTests(unittest.TestCase):
         for field in result["output_contract"]["fields"]:
             self.assertIn(field, result)
         self.assertEqual(len(list((output / "visualize" / "figures").glob("*.png"))), 6)
+        figure_doc = json.loads((output / "visualize" / "figures.json").read_text(encoding="utf-8"))
+        qq = next(figure for figure in figure_doc["figures"] if figure["type"] == "qq")
+        self.assertEqual(qq["diagnostic_target"], "independent_t_within_group_outcome")
+        self.assertEqual(qq["diagnostic_analysis_id"], "primary_welch")
+        self.assertEqual(qq["valid_n_by_group"], {"A": 5, "B": 5})
+        self.assertEqual(qq["series_summaries"]["A"]["mean"], 27.2)
+        self.assertEqual(qq["series_summaries"]["B"]["mean"], 17.0)
         statistics_hash = digest(output / "statistics" / "statistics.json")
         resumed = self.invoke(case, plan, data, task, output, resume=True)
         self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
@@ -186,6 +194,51 @@ class PipelineTests(unittest.TestCase):
         self.assertAlmostEqual(result["descriptive_statistics"][0]["mean"], 27.2)
         self.assertAlmostEqual(result["descriptive_statistics"][2]["mean"], 17.0)
         self.assertEqual(result["hashes"]["algorithm"], "SHA-256")
+
+    def test_07_paired_qq_uses_complete_pair_differences(self) -> None:
+        case, plan, data, task, output = self.make_case("paired-qq")
+        data.write_text(
+            "subject_id,timepoint,score,site\n"
+            "s1,pre,10,x\ns1,post,12,x\n"
+            "s2,pre,20,x\ns2,post,23,x\n"
+            "s3,pre,30,y\ns3,post,31,y\n"
+            "s4,pre,40,y\ns4,post,NA,y\n",
+            encoding="utf-8",
+        )
+        plan_doc = json.loads(plan.read_text(encoding="utf-8"))
+        plan_doc["data_dictionary"] = [
+            {"name": "subject_id", "type": "text", "role": "pair identifier", "unit": "1", "description": "Synthetic repeated subject key."},
+            {"name": "timepoint", "type": "categorical", "role": "paired condition", "unit": "1", "description": "Synthetic pre/post labels."},
+            {"name": "score", "type": "numeric", "role": "paired outcome", "unit": "score_point", "description": "Invented score with one missing post value."},
+            {"name": "site", "type": "categorical", "role": "descriptive stratum", "unit": "1", "description": "Invented site label."},
+        ]
+        plan_doc["design"].update({"structure": "paired", "research_question": "What is the synthetic post-minus-pre change?"})
+        plan_doc["cleaning"]["duplicates"] = {"policy": "report_only", "reason": "Repeated subject keys are required by the paired design."}
+        plan_doc["cleaning"]["outliers"]["variables"] = []
+        plan_doc["descriptives"] = [{"variables": ["score"], "group_by": "timepoint", "confidence_level": 0.95}]
+        plan_doc["analyses"] = [{
+            "id": "primary_paired", "type": "paired_t", "outcome": "score", "pair_id": "subject_id",
+            "condition": "timepoint", "condition_levels": ["pre", "post"],
+            "rationale": "Frozen paired interface test.", "null_hypothesis": "Mean post-minus-pre difference is zero.",
+            "alternative_hypothesis": "Mean difference is not zero.", "alternative": "two_sided",
+            "alpha": 0.05, "confidence_level": 0.95, "family": "paired", "effect_ci": {"method": "analytic"},
+        }]
+        plan_doc["figures"] = [{"id": "score_qq", "type": "qq", "variable": "score", "title": "Paired QQ"}]
+        plan_doc["multiplicity"] = {"families": {"paired": "none"}, "rationale": "One synthetic paired test."}
+        self.assertEqual(stages._qq_analysis(plan_doc, "score")["id"], "primary_paired")
+        plan.write_text(json.dumps(plan_doc, indent=2), encoding="utf-8")
+        completed = self.invoke(case, plan, data, task, output)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        figure_doc = json.loads((output / "visualize" / "figures.json").read_text(encoding="utf-8"))
+        qq = figure_doc["figures"][0]
+        self.assertEqual(qq["diagnostic_target"], "paired_t_complete_pair_differences")
+        self.assertEqual(qq["valid_n"], 3)
+        summary = qq["series_summaries"]["post - pre score"]
+        self.assertEqual(summary["mean"], 2.0)
+        self.assertEqual(summary["sample_sd"], 1.0)
+        self.assertEqual((summary["minimum"], summary["maximum"]), (1.0, 3.0))
+        report = (output / "report" / "report.md").read_text(encoding="utf-8")
+        self.assertIn("3 complete-pair post - pre score differences", report)
 
 
 def main() -> int:

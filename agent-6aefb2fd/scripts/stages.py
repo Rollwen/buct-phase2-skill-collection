@@ -15,7 +15,7 @@ from common import (
     contract_mapping, csv_text, json_safe, json_text, load_json, pointer_get, read_jsonl, relative_path,
     resolve_path, sha256_file, validate_query, write_json, write_jsonl,
 )
-from analysis_stats import compute_statistics, finite_numbers, normal_ppf, pearson_values, quantile
+from analysis_stats import compute_statistics, finite_numbers, normal_ppf, paired_values, pearson_values, quantile
 
 VARIABLE_TYPES = {"numeric", "integer", "categorical", "boolean", "datetime", "text"}
 ANALYSIS_TYPES = {"one_sample_t", "independent_t", "paired_t", "mannwhitney", "one_way_anova", "kruskal", "chi_square", "pearson", "spearman"}
@@ -583,6 +583,35 @@ def run_statistics(plan: dict[str, Any], context: StageContext) -> list[str]:
     return context.outputs(["statistics.json", "descriptive_statistics.csv", "inferential_statistics.csv"])
 
 
+def _qq_analysis(plan: dict[str, Any], variable: str) -> dict[str, Any] | None:
+    """Link a QQ request only when one supported t analysis unambiguously owns it."""
+    matches = []
+    for analysis in plan["analyses"]:
+        independent = analysis["type"] == "independent_t" and analysis.get("outcome") == variable
+        paired = analysis["type"] == "paired_t" and variable in {analysis.get("outcome"), analysis.get("outcome_2")}
+        if independent or paired:
+            matches.append(analysis)
+    return matches[0] if len(matches) == 1 else None
+
+
+def _draw_qq(ax: Any, values: list[float], label: str | None = None, color: Any = None) -> dict[str, Any]:
+    """Draw one normal QQ series and return its independently checkable summary."""
+    ordered = sorted(values)
+    n = len(ordered)
+    if n < 2:
+        raise PipelineError("QQ plot requires at least two finite values per series")
+    mean_value = sum(ordered) / n
+    sd = math.sqrt(sum((value - mean_value) ** 2 for value in ordered) / (n - 1))
+    if sd <= 0:
+        raise PipelineError("QQ plot is not informative with zero SD")
+    theoretical = [normal_ppf((index + 0.5) / n) for index in range(n)]
+    ax.scatter(theoretical, ordered, s=20, alpha=0.75, label=label, color=color)
+    low, high = min(theoretical), max(theoretical)
+    ax.plot([low, high], [mean_value + sd * low, mean_value + sd * high],
+            color=color or "#E15759", linestyle="--")
+    return {"n": n, "mean": mean_value, "sample_sd": sd, "minimum": ordered[0], "maximum": ordered[-1]}
+
+
 def run_visualize(plan: dict[str, Any], context: StageContext) -> list[str]:
     try:
         import numpy as np
@@ -667,20 +696,56 @@ def run_visualize(plan: dict[str, Any], context: StageContext) -> list[str]:
                 record["counts"] = counts
             elif kind == "qq":
                 variable = spec["variable"]
-                values = sorted(finite_numbers(rows, variable))
-                if len(values) < 2:
-                    raise PipelineError("QQ plot requires at least two finite values")
-                mean_value = sum(values) / len(values)
-                sd = math.sqrt(sum((value - mean_value) ** 2 for value in values) / (len(values) - 1))
-                if sd <= 0:
-                    raise PipelineError("QQ plot is not informative with zero SD")
-                theoretical = [normal_ppf((index + 0.5) / len(values)) for index in range(len(values))]
-                ax.scatter(theoretical, values, s=20, alpha=0.75)
-                low, high = min(theoretical), max(theoretical)
-                ax.plot([low, high], [mean_value + sd * low, mean_value + sd * high], color="#E15759", linestyle="--")
+                unit = dictionary[variable]["unit"]
+                analysis = _qq_analysis(plan, variable)
                 ax.set_xlabel("Theoretical normal quantile")
-                ax.set_ylabel(f"Observed {variable} [{dictionary[variable]['unit']}]")
-                record["valid_n"] = len(values)
+                if analysis is not None and analysis["type"] == "independent_t":
+                    group = analysis["group"]
+                    levels = [str(level) for level in analysis["group_levels"]]
+                    groups: dict[str, list[float]] = {level: [] for level in levels}
+                    for row in rows:
+                        if row.get(group) is not None and str(row[group]) in groups:
+                            groups[str(row[group])].extend(finite_numbers([row], variable))
+                    summaries = {}
+                    for index, label in enumerate(levels):
+                        summaries[label] = _draw_qq(ax, groups[label], label=f"{label} (n={len(groups[label])})", color=f"C{index}")
+                    ax.legend()
+                    ax.set_ylabel(f"Observed {variable} within {group} [{unit}]")
+                    sizes = ", ".join(f"{label} n={summaries[label]['n']}" for label in levels)
+                    record.update({
+                        "title": f"{spec['title']}: group-wise {variable}",
+                        "valid_n_by_group": {label: summaries[label]["n"] for label in levels},
+                        "series_summaries": summaries,
+                        "diagnostic_analysis_id": analysis["id"],
+                        "diagnostic_target": "independent_t_within_group_outcome",
+                        "diagnostic_note": f"Diagnostic population: {sizes} for analysis `{analysis['id']}`. Separate group-wise QQ series avoid pooling across different group means.",
+                        "source_population": f"cleaned __included=true; finite {variable} within declared {group} levels",
+                    })
+                elif analysis is not None and analysis["type"] == "paired_t":
+                    first, second = paired_values(rows, analysis)
+                    differences = [b - a for a, b in zip(first, second)]
+                    if analysis.get("outcome_2"):
+                        quantity = f"{analysis['outcome_2']} - {analysis['outcome']}"
+                    else:
+                        quantity = f"{analysis['condition_levels'][1]} - {analysis['condition_levels'][0]} {variable}"
+                    summary = _draw_qq(ax, differences)
+                    ax.set_ylabel(f"Observed {quantity} [{unit}]")
+                    record.update({
+                        "title": f"{spec['title']}: {quantity} differences",
+                        "valid_n": summary["n"],
+                        "series_summaries": {quantity: summary},
+                        "diagnostic_analysis_id": analysis["id"],
+                        "diagnostic_target": "paired_t_complete_pair_differences",
+                        "diagnostic_note": f"Diagnostic population: {summary['n']} complete-pair {quantity} differences for analysis `{analysis['id']}`; incomplete pairs are not plotted.",
+                        "source_population": f"cleaned __included=true; complete pairs for {analysis['id']}",
+                    })
+                else:
+                    values = finite_numbers(rows, variable)
+                    summary = _draw_qq(ax, values)
+                    ax.set_ylabel(f"Observed {variable} [{unit}]")
+                    record["valid_n"] = summary["n"]
+                    record["series_summaries"] = {variable: summary}
+                    record["diagnostic_target"] = "pooled_outcome_without_unique_supported_t_analysis"
             else:
                 variables = spec["variables"]
                 matrix = [[None for _ in variables] for _ in variables]
@@ -702,7 +767,7 @@ def run_visualize(plan: dict[str, Any], context: StageContext) -> list[str]:
                             ax.text(j, i, f"{matrix[i][j]:.2f}", ha="center", va="center", fontsize=8)
                 fig.colorbar(image, ax=ax, label="Pairwise complete Pearson r")
                 record["matrix"] = {"variables": variables, "values": matrix}
-            ax.set_title("SYNTHETIC — " + spec["title"] if plan["case_id"].startswith("synthetic") else spec["title"])
+            ax.set_title("SYNTHETIC — " + record["title"] if plan["case_id"].startswith("synthetic") else record["title"])
             fig.tight_layout()
             filename = spec["id"] + ".png"
             temporary = figure_dir / (filename + ".tmp")
@@ -804,7 +869,10 @@ def run_report(plan: dict[str, Any], case: dict[str, Any], context: StageContext
         if figure["status"] == "generated":
             relative_from_report = os.path.relpath(context.output / figure["path"], context.directory).replace(os.sep, "/")
             lines += [f"### {figure['title']}", "", f"![{figure['id']}]({relative_from_report})", "",
-                      f"SHA-256 `{figure['sha256']}`; source population: {figure['source_population']}; metadata `visualize/figures.json`.", ""]
+                      f"SHA-256 `{figure['sha256']}`; source population: {figure['source_population']}; metadata `visualize/figures.json`."]
+            if figure.get("diagnostic_note"):
+                lines += ["", figure["diagnostic_note"]]
+            lines.append("")
         else:
             lines.append(f"- `{figure['id']}` was not generated: {_format(figure.get('error'))}")
     lines += ["", "## Limitations, uncertainty and interpretation", "",

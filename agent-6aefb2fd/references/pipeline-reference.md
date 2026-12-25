@@ -91,6 +91,8 @@ Families support `none`, `holm`, `bonferroni`, and `benjamini_hochberg`. Raw p, 
 
 Figures are `histogram`, `boxplot`, `scatter`, `categorical_bar`, `qq`, or `correlation_heatmap`. Continuous analyses should show distributions/points rather than only means. Heatmap cells use pairwise complete Pearson r. Figure metadata records actual valid n/groups/counts, axes and units. A figure error remains explicit and makes the run partial if other stages complete.
 
+A `qq` figure is automatically linked to its intended t diagnostic when exactly one supported analysis owns its `variable`: an `independent_t` produces separate QQ series for the two declared groups, while a `paired_t` produces complete-pair second-minus-first differences in wide or long format. This prevents a pooled group-mean mixture or pooled pre/post rows from being mislabeled as the test's normality diagnostic. If no unique supported t analysis owns the variable, the raw pooled-outcome QQ remains available as a descriptive display and is marked `pooled_outcome_without_unique_supported_t_analysis`. Analysis-linked records include `diagnostic_analysis_id`, `diagnostic_target`, per-series n/mean/sample SD/min/max, axis labels and a report-visible population note. QQ displays remain diagnostics; they neither prove normality nor select a replacement test.
+
 The report writer reads `statistics.json`; it does not recompute values for prose. Every descriptive and inferential table row includes an RFC 6901 pointer such as `statistics/statistics.json#/analysis_results/0`. `result.json` receives the same analysis objects. Figure hashes and population metadata link displays to cleaned data. This supports direct numeric-to-JSON verification.
 
 ## 7. Result and original output contract
